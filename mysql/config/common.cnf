@@ -1,0 +1,10 @@
+[mysqld]
+performance-schema=OFF
+mysqlx=OFF
+skip-name-resolve=ON
+innodb-buffer-pool-size=24M
+innodb-redo-log-capacity=16M
+innodb-log-buffer-size=4M
+key-buffer-size=1M
+table-open-cache=128
+max-connections=10

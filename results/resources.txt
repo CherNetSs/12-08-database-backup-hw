@@ -1,0 +1,56 @@
+Before deployment
+Ubuntu 24.04.4 LTS, 6 logical CPUs, Docker 29.1.3, Docker Compose v5.8.1.
+Initial observed memory: 3914 MiB total, 568 MiB available.
+Initial root filesystem: 29 GiB total, 7.6 GiB available.
+Initial load average: 0.55, 0.26, 0.25.
+Inventory: 13 pre-existing containers and 14 Docker volumes.
+Used the locally available PostgreSQL 17.12 and MySQL 8.0.46 image digests.
+
+Peak state not estimated. The following are snapshots using docker stats and du (KiB).
+NAME                      MEM USAGE / LIMIT   CPU %
+netology-12-08-postgres   56.19MiB / 160MiB   0.01%
+49648	/var/lib/postgresql/data
+56 KiB in PostgreSQL artifacts
+
+NAME                          MEM USAGE / LIMIT   CPU %
+netology-12-08-mysql-source   163.7MiB / 176MiB   0.24%
+110696	/var/lib/mysql
+
+NAME                           MEM USAGE / LIMIT   CPU %
+netology-12-08-mysql-restore   114.7MiB / 176MiB   0.26%
+110672	/var/lib/mysql
+
+NAME                        MEM USAGE / LIMIT   CPU %
+netology-12-08-mysql-pitr   104.7MiB / 176MiB   0.76%
+110672	/var/lib/mysql
+11036 KiB in MySQL artifacts
+
+Final verification
+netology-12-08-postgres_lab | internal=true
+netology-12-08-mysql_lab | internal=true
+Bash syntax, both Compose definitions and secret permissions validated.
+netology-12-08-postgres | exited 0 false {} | volume netology-12-08-postgres_pgdata
+netology-12-08-mysql-source | exited 0 false {} | volume netology-12-08-mysql_source_data
+netology-12-08-mysql-restore | exited 0 false {} | volume netology-12-08-mysql_restore_data
+netology-12-08-mysql-pitr | exited 0 false {} | volume netology-12-08-mysql_pitr_data
+               total        used        free      shared  buff/cache   available
+Mem:            3914        3286         132          66         828         627
+Swap:           3913        2360        1553
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-ubuntu--lv   29G   20G  7.2G  74% /
+ 09:07:23 up 130 days, 19:32,  2 users,  load average: 1.08, 0.72, 0.49
+
+Pre-existing containers (ID, status, StartedAt and restart count unchanged):
+gitlab-runner
+netology-12-01-postgres-1
+netology-12-02-mysql
+netology-12-06-mm-master1
+netology-12-06-mm-master2
+netology-12-06-ms-master
+netology-12-06-ms-slave
+netology-12-07-h-shard0
+netology-12-07-h-shard1
+netology-12-07-v-catalog
+netology-12-07-v-users
+our-cool-project-reverse-proxy-nginx
+our-cool-project-web-wordpress

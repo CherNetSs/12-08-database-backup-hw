@@ -1,0 +1,9 @@
+.env
+.secrets/
+artifacts/
+*.dump
+*.backup
+*.sql.gz
+*.sql.zst
+mysql-bin.*
+.pgpass

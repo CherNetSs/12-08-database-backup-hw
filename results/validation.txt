@@ -1,0 +1,12 @@
+backup_demo-20261210T090237.614892495Z.dump: OK
+backup_demo-20261210T090239.600039235Z.dump: OK
+PostgreSQL: byte-identical ordered exports and normalized schema DDL.
+full_backup.sql: OK
+mysql-bin.000003: OK
+mysql-bin.000004: OK
+MySQL: base rows and DDL match, complete replay and PITR match their source snapshots.
+Coordinates (first file, start, last file, PITR stop):
+mysql-bin.000003	197	mysql-bin.000004	867
+Baseline IDs: 1,2,3
+End-of-log IDs: 1,4
+PITR IDs: 1,3,4

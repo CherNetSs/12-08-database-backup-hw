@@ -1,0 +1,41 @@
+name: netology-12-08-postgres
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9}
+    container_name: netology-12-08-postgres
+    environment:
+      POSTGRES_DB: backup_demo
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_INITDB_ARGS: --auth-local=peer --auth-host=scram-sha-256
+    command:
+      - postgres
+      - -c
+      - shared_buffers=24MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=16MB
+      - -c
+      - max_wal_size=64MB
+      - -c
+      - max_connections=12
+    secrets: [db_password]
+    networks: [lab]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/01-demo.sql:/docker-entrypoint-initdb.d/01-demo.sql:ro
+    cpus: 0.65
+    mem_limit: 160m
+    memswap_limit: 160m
+
+networks:
+  lab:
+    internal: true
+
+volumes:
+  pgdata:
+
+secrets:
+  db_password:
+    file: ./.secrets/db_password

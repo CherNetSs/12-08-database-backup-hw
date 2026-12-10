@@ -1,0 +1,56 @@
+name: netology-12-08-mysql
+
+x-mysql: &mysql
+  image: ${MYSQL_IMAGE:-mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b}
+  environment:
+    MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_password
+    MYSQL_ROOT_HOST: localhost
+    MYSQL_INITDB_SKIP_TZINFO: "1"
+  networks: [lab]
+  secrets: [db_password]
+  cpus: 0.65
+  mem_limit: 176m
+  memswap_limit: 176m
+
+services:
+  source:
+    <<: *mysql
+    container_name: netology-12-08-mysql-source
+    command: ["--server-id=401"]
+    volumes:
+      - source_data:/var/lib/mysql
+      - ./config/common.cnf:/etc/mysql/conf.d/10-lab.cnf:ro
+      - ./config/source.cnf:/etc/mysql/conf.d/20-binlog.cnf:ro
+      - ./sql/01-demo.sql:/docker-entrypoint-initdb.d/01-demo.sql:ro
+      - ./artifacts:/artifacts:ro
+
+  restore:
+    <<: *mysql
+    container_name: netology-12-08-mysql-restore
+    command: ["--server-id=402", "--skip-log-bin"]
+    volumes:
+      - restore_data:/var/lib/mysql
+      - ./config/common.cnf:/etc/mysql/conf.d/10-lab.cnf:ro
+      - ./artifacts:/artifacts:ro
+
+  pitr:
+    <<: *mysql
+    container_name: netology-12-08-mysql-pitr
+    command: ["--server-id=403", "--skip-log-bin"]
+    volumes:
+      - pitr_data:/var/lib/mysql
+      - ./config/common.cnf:/etc/mysql/conf.d/10-lab.cnf:ro
+      - ./artifacts:/artifacts:ro
+
+networks:
+  lab:
+    internal: true
+
+volumes:
+  source_data:
+  restore_data:
+  pitr_data:
+
+secrets:
+  db_password:
+    file: ./.secrets/db_password

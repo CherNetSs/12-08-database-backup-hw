@@ -1,0 +1,6 @@
+[mysqld]
+log-bin=mysql-bin
+# ROW is the default in the pinned MySQL 8.0.46 and is checked in the lab.
+gtid-mode=ON
+enforce-gtid-consistency=ON
+binlog-expire-logs-seconds=604800

@@ -1,0 +1,270 @@
+Container netology-12-08-mysql-source Running
+
+=== 08-mysql-container
+$ docker compose ps (name, state, ports)
+NAME                          STATUS         PORTS
+netology-12-08-mysql-source   Up 2 minutes   3306/tcp, 33060/tcp
+mysqldump  Ver 8.0.46 for Linux on x86_64 (MySQL Community Server - GPL)
+mysql-community-client-8.0.46-1.el9.x86_64.rpm: OK
+/artifacts/client/mysql-community-client-8.0.46-1.el9.x86_64.rpm: digests signatures OK
+/artifacts/client/mysqlbinlog  Ver 8.0.46 for Linux on x86_64 (MySQL Community Server - GPL)
+--------------
+SELECT VERSION(), @@server_id, @@log_bin, @@binlog_format, @@gtid_mode, @@binlog_expire_logs_seconds
+--------------
+
++-----------+-------------+-----------+-----------------+-------------+------------------------------+
+| VERSION() | @@server_id | @@log_bin | @@binlog_format | @@gtid_mode | @@binlog_expire_logs_seconds |
++-----------+-------------+-----------+-----------------+-------------+------------------------------+
+| 8.0.46    |         401 |         1 | ROW             | ON          |                       604800 |
++-----------+-------------+-----------+-----------------+-------------+------------------------------+
+1 row in set, 1 warning (0.00 sec)
+
+Bye
+
+=== 09-mysql-original-data
+--------------
+SELECT id, label, balance FROM accounts ORDER BY id
+--------------
+
++----+------------+---------+
+| id | label      | balance |
++----+------------+---------+
+|  1 | demo-alpha |  100.00 |
+|  2 | demo-beta  |  200.00 |
+|  3 | demo-gamma |  300.00 |
++----+------------+---------+
+3 rows in set (0.08 sec)
+
+Bye
+
+=== 10-mysql-full-backup
+$ mysqldump --single-transaction --source-data=2 --set-gtid-purged=OFF --no-tablespaces backup_demo > full_backup.sql
+mysqldump: 278 ms
+-- CHANGE MASTER TO MASTER_LOG_FILE='mysql-bin.000003', MASTER_LOG_POS=197;
+full_backup.sql: OK
+2144 bytes
+6a10467e04fdb6bd90747d28aa9922c5fe7d5134df4efde310eae038ad5f1716  full_backup.sql
+
+=== 11-mysql-binlog-status
+--------------
+SHOW MASTER STATUS
+--------------
+
++------------------+----------+--------------+------------------+------------------------------------------+
+| File             | Position | Binlog_Do_DB | Binlog_Ignore_DB | Executed_Gtid_Set                        |
++------------------+----------+--------------+------------------+------------------------------------------+
+| mysql-bin.000003 |      197 |              |                  | 8193226a-f478-11f1-ba45-fe968ee55e28:1-3 |
++------------------+----------+--------------+------------------+------------------------------------------+
+1 row in set (0.00 sec)
+
+--------------
+SHOW BINARY LOGS
+--------------
+
++------------------+-----------+-----------+
+| Log_name         | File_size | Encrypted |
++------------------+-----------+-----------+
+| mysql-bin.000001 |       180 | No        |
+| mysql-bin.000002 |      1057 | No        |
+| mysql-bin.000003 |       197 | No        |
++------------------+-----------+-----------+
+3 rows in set (0.01 sec)
+
+Bye
+
+=== 12-mysql-incremental-changes
+--------------
+INSERT INTO accounts VALUES (4, 'demo-delta', 400.00)
+--------------
+
+Query OK, 1 row affected (0.02 sec)
+
+Bye
+--------------
+FLUSH BINARY LOGS
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+Bye
+--------------
+UPDATE accounts SET balance=115.00 WHERE id=1
+--------------
+
+Query OK, 1 row affected (0.00 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+DELETE FROM accounts WHERE id=2
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+SELECT id, label, balance FROM accounts ORDER BY id
+--------------
+
++----+------------+---------+
+| id | label      | balance |
++----+------------+---------+
+|  1 | demo-alpha |  115.00 |
+|  3 | demo-gamma |  300.00 |
+|  4 | demo-delta |  400.00 |
++----+------------+---------+
+3 rows in set (0.00 sec)
+
+Bye
+PITR cutoff before erroneous DELETE: mysql-bin.000004:867
+--------------
+DELETE FROM accounts WHERE id=3
+--------------
+
+Query OK, 1 row affected (0.00 sec)
+
+--------------
+SELECT id, label, balance FROM accounts ORDER BY id
+--------------
+
++----+------------+---------+
+| id | label      | balance |
++----+------------+---------+
+|  1 | demo-alpha |  115.00 |
+|  4 | demo-delta |  400.00 |
++----+------------+---------+
+2 rows in set (0.00 sec)
+
+Bye
+
+=== 13-mysql-binlog-backup
+$ mysqlbinlog --read-from-remote-server --raw --protocol=socket mysql-bin.000003 mysql-bin.000004
+Binlog archival: 164 ms
+mysql-bin.000003 564 bytes
+mysql-bin.000004 1234 bytes
+mysql-bin.000003: OK
+mysql-bin.000004: OK
+$ mysqlbinlog --base64-output=DECODE-ROWS --verbose (event index)
+#261210  9:05:52 server id 401  end_log_pos 486 CRC32 0xb59721ad 	Write_rows: table id 110 flags: STMT_END_F
+### INSERT INTO `backup_demo`.`accounts`
+#261210  9:05:52 server id 401  end_log_pos 517 CRC32 0xe2bc1b0a 	Update_rows: table id 110 flags: STMT_END_F
+### UPDATE `backup_demo`.`accounts`
+#261210  9:05:52 server id 401  end_log_pos 836 CRC32 0x4f1c9816 	Delete_rows: table id 110 flags: STMT_END_F
+### DELETE FROM `backup_demo`.`accounts`
+#261210  9:05:53 server id 401  end_log_pos 1156 CRC32 0x129a152b 	Delete_rows: table id 110 flags: STMT_END_F
+### DELETE FROM `backup_demo`.`accounts`
+
+=== mysql-source-resources
+NAME                          MEM USAGE / LIMIT   CPU %
+netology-12-08-mysql-source   163.7MiB / 176MiB   0.24%
+110696	/var/lib/mysql
+ Container netology-12-08-mysql-source Stopping
+ Container netology-12-08-mysql-source Stopped
+ Volume netology-12-08-mysql_restore_data Creating
+ Volume netology-12-08-mysql_restore_data Created
+ Container netology-12-08-mysql-restore Creating
+ Container netology-12-08-mysql-restore Created
+ Container netology-12-08-mysql-restore Starting
+ Container netology-12-08-mysql-restore Started
+
+=== 14-mysql-full-restore
+full_backup.sql: OK
+$ mysql -e "CREATE DATABASE backup_demo;"
+$ mysql backup_demo < full_backup.sql
+Full restore (restore): 146 ms
+--------------
+SELECT id, label, balance FROM accounts ORDER BY id
+--------------
+
++----+------------+---------+
+| id | label      | balance |
++----+------------+---------+
+|  1 | demo-alpha |  100.00 |
+|  2 | demo-beta  |  200.00 |
+|  3 | demo-gamma |  300.00 |
++----+------------+---------+
+3 rows in set (0.00 sec)
+
+Bye
+Full restore: exact rows and table DDL match the base backup.
+
+=== 15-mysql-incremental-restore
+mysql-bin.000003: OK
+mysql-bin.000004: OK
+$ mysqlbinlog --verify-binlog-checksum --skip-gtids --start-position=197 mysql-bin.000003 mysql-bin.000004 | mysql backup_demo
+Binary log replay (restore): 128 ms
+--------------
+SELECT id, label, balance FROM accounts ORDER BY id
+--------------
+
++----+------------+---------+
+| id | label      | balance |
++----+------------+---------+
+|  1 | demo-alpha |  115.00 |
+|  4 | demo-delta |  400.00 |
++----+------------+---------+
+2 rows in set (0.00 sec)
+
+Bye
+
+=== 16-mysql-validation
+End-of-log table equals source: INSERT id 4, UPDATE id 1, DELETE id 2 and later DELETE id 3.
+--------------
+SELECT id, label, balance FROM accounts ORDER BY id
+--------------
+
++----+------------+---------+
+| id | label      | balance |
++----+------------+---------+
+|  1 | demo-alpha |  115.00 |
+|  4 | demo-delta |  400.00 |
++----+------------+---------+
+2 rows in set (0.00 sec)
+
+Bye
+
+=== mysql-restore-resources
+NAME                           MEM USAGE / LIMIT   CPU %
+netology-12-08-mysql-restore   114.7MiB / 176MiB   0.26%
+110672	/var/lib/mysql
+ Container netology-12-08-mysql-restore Stopping
+ Container netology-12-08-mysql-restore Stopped
+ Volume netology-12-08-mysql_pitr_data Creating
+ Volume netology-12-08-mysql_pitr_data Created
+ Container netology-12-08-mysql-pitr Creating
+ Container netology-12-08-mysql-pitr Created
+ Container netology-12-08-mysql-pitr Starting
+ Container netology-12-08-mysql-pitr Started
+
+=== 17-mysql-pitr
+full_backup.sql: OK
+$ mysql -e "CREATE DATABASE backup_demo;"
+$ mysql backup_demo < full_backup.sql
+Full restore (pitr): 141 ms
+mysql-bin.000003: OK
+mysql-bin.000004: OK
+$ mysqlbinlog --verify-binlog-checksum --skip-gtids --start-position=197 --stop-position=867 mysql-bin.000003 mysql-bin.000004 | mysql backup_demo
+Binary log replay (pitr): 132 ms
+--------------
+SELECT id, label, balance FROM accounts ORDER BY id
+--------------
+
++----+------------+---------+
+| id | label      | balance |
++----+------------+---------+
+|  1 | demo-alpha |  115.00 |
+|  3 | demo-gamma |  300.00 |
+|  4 | demo-delta |  400.00 |
++----+------------+---------+
+3 rows in set (0.00 sec)
+
+Bye
+PITR equals the pre-error source: id 3 survived, id 4 and the updated balance remain.
+
+=== mysql-pitr-resources
+NAME                        MEM USAGE / LIMIT   CPU %
+netology-12-08-mysql-pitr   104.7MiB / 176MiB   0.76%
+110672	/var/lib/mysql
+11036 KiB in MySQL artifacts
+ Container netology-12-08-mysql-pitr Stopping
+ Container netology-12-08-mysql-pitr Stopped
+
+Lab mysql: all checks passed.

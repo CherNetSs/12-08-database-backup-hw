@@ -1,0 +1,128 @@
+Network netology-12-08-postgres_lab Creating
+ Volume netology-12-08-postgres_pgdata Creating
+ Volume netology-12-08-postgres_pgdata Created
+ Network netology-12-08-postgres_lab Created
+ Container netology-12-08-postgres Creating
+ Container netology-12-08-postgres Created
+ Container netology-12-08-postgres Starting
+ Container netology-12-08-postgres Started
+
+=== 01-postgres-container
+$ docker compose ps (name, state, ports)
+NAME                      STATUS         PORTS
+netology-12-08-postgres   Up 5 seconds   5432/tcp
+17.12 (Debian 17.12-1.pgdg13+1)
+pg_dump (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)
+pg_restore (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)
+
+=== 02-postgres-original-data
+$ psql -d backup_demo -c "TABLE accounts;" -c "TABLE receipts;"
+ id |   label    | balance
+----+------------+---------
+  1 | demo-alpha |  100.00
+  2 | demo-beta  |  200.00
+  3 | demo-gamma |  300.00
+(3 rows)
+
+ id | account_id | amount
+----+------------+--------
+  1 |          1 |  25.00
+  2 |          2 |  45.00
+  3 |          1 |  15.00
+(3 rows)
+
+
+=== 03-postgres-backup
+2026-12-10T09:02:37Z Starting PostgreSQL backup
+$ pg_dump -U postgres -Fc --no-owner --no-acl backup_demo (Docker exec)
+pg_dump: 238 ms
+backup_demo-20261210T090237.614892495Z.dump: OK
+3946 bytes
+2026-12-10T09:02:38Z Backup verified and published locally: backup_demo-20261210T090237.614892495Z.dump
+Archive: backup_demo-20261210T090237.614892495Z.dump
+$ sha256sum backup_demo-20261210T090237.614892495Z.dump
+ca6402f3ec12de39aca2df7db92624e7f4756be585bfc8382c8c1c0b5e300f2c  backup_demo-20261210T090237.614892495Z.dump
+
+=== 04-postgres-archive-list
+$ pg_restore --list < backup_demo-20261210T090237.614892495Z.dump
+;
+; Archive created at 2026-12-10 09:02:37 UTC
+;     dbname: backup_demo
+;     TOC Entries: 14
+;     Compression: gzip
+;     Dump Version: 1.16-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 17.12 (Debian 17.12-1.pgdg13+1)
+;     Dumped by pg_dump version: 17.12 (Debian 17.12-1.pgdg13+1)
+;
+;
+; Selected TOC Entries:
+;
+217; 1259 16385 TABLE public accounts postgres
+219; 1259 16394 TABLE public receipts postgres
+218; 1259 16393 SEQUENCE public receipts_id_seq postgres
+3430; 0 16385 TABLE DATA public accounts postgres
+3432; 0 16394 TABLE DATA public receipts postgres
+3439; 0 0 SEQUENCE SET public receipts_id_seq postgres
+3280; 2606 16392 CONSTRAINT public accounts accounts_pkey postgres
+3283; 2606 16398 CONSTRAINT public receipts receipts_pkey postgres
+3281; 1259 16404 INDEX public receipts_account_idx postgres
+3284; 2606 16399 FK CONSTRAINT public receipts receipts_account_id_fkey postgres
+
+=== pg-source-change
+$ psql -d backup_demo -c "UPDATE accounts SET balance=999.00 WHERE id=1;"
+UPDATE 1
+ id |   label    | balance
+----+------------+---------
+  1 | demo-alpha |  999.00
+(1 row)
+
+
+=== 05-postgres-restore
+backup_demo-20261210T090237.614892495Z.dump: OK
+$ createdb -U postgres -T template0 backup_demo_restore
+$ pg_restore -U postgres --exit-on-error --single-transaction --no-owner --no-acl -d backup_demo_restore
+pg_restore: 157 ms
+
+=== 06-postgres-validation
+Both ordered table exports and schema DDL match the pre-change baseline.
+ accounts_rows | receipts_rows
+---------------+---------------
+             3 |             3
+(1 row)
+
+ id |   label    | balance
+----+------------+---------
+  1 | demo-alpha |  100.00
+(1 row)
+
+ id |   label    | balance
+----+------------+---------
+  1 | demo-alpha |  999.00
+(1 row)
+
+
+=== 07-postgres-automation
+$ bash postgres/scripts/backup.sh  # manual invocation of the cron command
+2026-12-10T09:02:39Z Starting PostgreSQL backup
+$ pg_dump -U postgres -Fc --no-owner --no-acl backup_demo (Docker exec)
+pg_dump: 183 ms
+backup_demo-20261210T090239.600039235Z.dump: OK
+3948 bytes
+2026-12-10T09:02:39Z Backup verified and published locally: backup_demo-20261210T090239.600039235Z.dump
+Second archive: backup_demo-20261210T090239.600039235Z.dump
+Archive access mode: 600
+$ flock -x .backup.lock bash postgres/scripts/backup.sh
+PostgreSQL backup already running.
+
+=== pg-resources
+NAME                      MEM USAGE / LIMIT   CPU %
+netology-12-08-postgres   56.19MiB / 160MiB   0.01%
+49648	/var/lib/postgresql/data
+56 KiB in PostgreSQL artifacts
+ Container netology-12-08-postgres Stopping
+ Container netology-12-08-postgres Stopped
+
+Lab postgres: all checks passed.

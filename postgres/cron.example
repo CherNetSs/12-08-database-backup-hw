@@ -1,0 +1,2 @@
+# User crontab, host time 02:00 daily. Substitute the absolute lab path.
+0 2 * * * /bin/bash /home/lab/netology-12-08/postgres/scripts/backup.sh >> /home/lab/netology-12-08/postgres/artifacts/cron.log 2>&1
